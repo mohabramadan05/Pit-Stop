@@ -11,11 +11,15 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, HelperText, Snackbar, Text, TextInput } from "react-native-paper";
 import { getErrorMessage } from "../api/client";
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useAuth } from "../context/AuthContext";
 import { colors } from "../theme";
+import type { RootStackParamList } from "../../App";
 
 export default function LoginScreen() {
   const { login } = useAuth();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, "Login">>();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -137,7 +141,7 @@ export default function LoginScreen() {
 
           <View style={styles.footer}>
             <Text style={styles.footerText}>New to PitStop? </Text>
-            <Pressable onPress={() => setMessage("Registration screen coming soon.")}>
+            <Pressable onPress={() => navigation.navigate("Register")}>
               <Text style={[styles.link, styles.bold]}>Create an account</Text>
             </Pressable>
           </View>
