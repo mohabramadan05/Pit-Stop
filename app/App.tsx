@@ -1,4 +1,5 @@
 import { StatusBar } from "expo-status-bar";
+import { ActivityIndicator, View } from "react-native";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { PaperProvider } from "react-native-paper";
@@ -8,7 +9,7 @@ import LoginScreen from "./src/screens/LoginScreen";
 import WelcomeScreen from "./src/screens/WelcomeScreen";
 import WorkshopDetailsScreen from "./src/screens/WorkshopDetailsScreen";
 import MainTabs from "./src/navigation/MainTabs";
-import { theme } from "./src/theme";
+import { colors, theme } from "./src/theme";
 
 export type RootStackParamList = {
   Login: undefined;
@@ -20,7 +21,16 @@ export type RootStackParamList = {
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 function RootNavigator() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+
+  // While the saved login is being read from the device, show a spinner
+  if (loading) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: colors.background }}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
 
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
