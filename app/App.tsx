@@ -6,6 +6,7 @@ import { PaperProvider } from "react-native-paper";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "./src/context/AuthContext";
 import LoginScreen from "./src/screens/LoginScreen";
+import RegisterScreen from "./src/screens/RegisterScreen";
 import WelcomeScreen from "./src/screens/WelcomeScreen";
 import WorkshopDetailsScreen from "./src/screens/WorkshopDetailsScreen";
 import MainTabs from "./src/navigation/MainTabs";
@@ -13,6 +14,7 @@ import { colors, theme } from "./src/theme";
 
 export type RootStackParamList = {
   Login: undefined;
+  Register: undefined;
   Welcome: undefined; // temp: workshop accounts, until their Requests page exists
   Main: undefined; // the owner's bottom tabs (Home / Garage / Bookings)
   WorkshopDetails: { workshopId: number; name: string }; // opened from a card on Home
@@ -35,7 +37,11 @@ function RootNavigator() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       {user === null ? (
-        <Stack.Screen name="Login" component={LoginScreen} />
+        // Logged out: Login, and Register opening on top of it
+        <>
+          <Stack.Screen name="Login" component={LoginScreen} />
+          <Stack.Screen name="Register" component={RegisterScreen} />
+        </>
       ) : user.role === "owner" ? (
         // Car owners: the tabs, plus screens that open on top of them
         <>
