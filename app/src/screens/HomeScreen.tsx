@@ -156,9 +156,8 @@ export default function HomeScreen() {
             <Text style={styles.title}>Where to, pit crew?</Text>
           </View>
 
-          {/* TEMPORARY: tapping the avatar logs out, so you can switch test accounts.
-              Replace it with a profile screen later. */}
-          <Pressable style={styles.avatar} onPress={logout}>
+    
+          <Pressable style={styles.avatar}>
             <Text style={styles.avatarText}>{initials}</Text>
           </Pressable>
         </View>
