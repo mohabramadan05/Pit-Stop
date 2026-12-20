@@ -127,9 +127,34 @@ app.get("/workshops", safe(async (req, res) => {
 
 app.get("/workshops/:id", safe(async (req, res) => {
   const id = Number(req.params.id);
-  const w = await one(`SELECT * FROM workshops WHERE id = :id`, { id });
+
+  const w = await one(`
+    SELECT w.*, u.phone
+    FROM workshops w
+    JOIN users u ON u.id = w.user_id
+    WHERE w.id = :id
+  `, { id });
+
   if (!w) return res.status(404).json({ error: "Workshop not found" });
-  w.services = await rows(`SELECT * FROM services WHERE workshop_id = :id ORDER BY name`, { id });
+
+  w.services = await rows(`
+    SELECT *
+    FROM services
+    WHERE workshop_id = :id
+    ORDER BY name
+  `, { id });
+
+  w.reviews = await rows(`
+    SELECT r.id, r.rating, r.comment_text,
+           a.scheduled_at, c.make, c.model, u.full_name
+    FROM reviews r
+    JOIN appointments a ON a.id = r.appointment_id
+    JOIN cars c ON c.id = a.car_id
+    JOIN users u ON u.id = c.owner_id
+    WHERE a.workshop_id = :id
+    ORDER BY a.scheduled_at DESC
+  `, { id });
+
   res.json(w);
 }));
 
