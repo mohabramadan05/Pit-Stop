@@ -6,11 +6,15 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "./src/context/AuthContext";
 import LoginScreen from "./src/screens/LoginScreen";
 import WelcomeScreen from "./src/screens/WelcomeScreen";
+import WorkshopDetailsScreen from "./src/screens/WorkshopDetailsScreen";
+import MainTabs from "./src/navigation/MainTabs";
 import { theme } from "./src/theme";
 
 export type RootStackParamList = {
   Login: undefined;
-  Welcome: undefined; // temp
+  Welcome: undefined; // temp: workshop accounts, until their Requests page exists
+  Main: undefined; // the owner's bottom tabs (Home / Garage / Bookings)
+  WorkshopDetails: { workshopId: number; name: string }; // opened from a card on Home
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -22,6 +26,16 @@ function RootNavigator() {
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       {user === null ? (
         <Stack.Screen name="Login" component={LoginScreen} />
+      ) : user.role === "owner" ? (
+        // Car owners: the tabs, plus screens that open on top of them
+        <>
+          <Stack.Screen name="Main" component={MainTabs} />
+          <Stack.Screen
+            name="WorkshopDetails"
+            component={WorkshopDetailsScreen}
+            options={{ headerShown: true, title: "Workshop" }} // shows a back button
+          />
+        </>
       ) : (
         <Stack.Screen name="Welcome" component={WelcomeScreen} />
       )}

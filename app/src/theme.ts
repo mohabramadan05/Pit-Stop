@@ -8,6 +8,8 @@ export const colors = {
   text: "#1C1C1E",
   muted: "#6B6B70",
   border: "#E2E0D9",
+  primarySoft: "#FFE3D6", // light orange: active tab pill
+  secondarySoft: "#DCEAEE", // light teal: location chip
 };
 
 // React Native Paper theme, so every Paper component uses these colours

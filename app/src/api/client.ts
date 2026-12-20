@@ -5,7 +5,8 @@ import axios from "axios";
 // Find the IP with `ipconfig` (IPv4 Address). Do NOT use "localhost":
 // on the phone, localhost means the phone itself.
 // ------------------------------------------------------------------
-export const API_URL = "http://192.168.56.1:3000";
+//export const API_URL = "http://192.168.56.1:3000";
+export const API_URL = "http://100.74.29.41:3000"
 
 export const api = axios.create({
   baseURL: API_URL,
