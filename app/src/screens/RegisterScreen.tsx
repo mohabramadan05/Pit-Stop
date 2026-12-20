@@ -22,6 +22,14 @@ type Nav = NativeStackNavigationProp<RootStackParamList, "Register">;
 
 const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
 
+// Resolves with the promise's value, or with null if it takes longer than `ms`
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
+  return Promise.race([
+    promise,
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), ms)),
+  ]);
+}
+
 export default function RegisterScreen() {
   const navigation = useNavigation<Nav>();
   const { setUser } = useAuth();
@@ -60,29 +68,58 @@ export default function RegisterScreen() {
   // ---------- GPS: fill the workshop's position (and address, if empty) ----------
   const useMyLocation = async () => {
     setLocating(true);
+    let found: { latitude: number; longitude: number } | null = null;
     try {
+      // 1. Ask for permission
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== "granted") {
-        setMessage("Location permission was denied.");
+        setMessage("Location permission was denied. Allow it in the phone's settings for Expo Go.");
         return;
       }
-      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      const { latitude, longitude } = position.coords;
-      setCoords({ latitude, longitude });
 
-      // Turn the coordinates into a street address, if the field is still empty
-      if (address.trim() === "") {
-        const [place] = await Location.reverseGeocodeAsync({ latitude, longitude });
+      // 2. Check that location (GPS) is switched on
+      if (!(await Location.hasServicesEnabledAsync())) {
+        setMessage("Location is turned off. Switch it on in the phone's quick settings and try again.");
+        return;
+      }
+
+      // 3. Get the position: a recent saved fix is instant; otherwise ask the GPS,
+      //    but give up after 15 s instead of spinning forever (common indoors / on emulators)
+      let position = await Location.getLastKnownPositionAsync({ maxAge: 5 * 60 * 1000 });
+      if (!position) {
+        position = await withTimeout(
+          Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+          15000
+        );
+      }
+      if (!position) {
+        setMessage("No GPS signal yet. Move near a window and try again.");
+        return;
+      }
+
+      found = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+      setCoords(found);
+    } catch (error) {
+      console.log("Location error:", error);
+      setMessage("Couldn't get your location. Check that location is on and try again.");
+      return;
+    } finally {
+      setLocating(false);
+    }
+
+    // 4. Optional: turn the coordinates into a street address.
+    //    Kept separate, so if this fails the saved position is still kept.
+    if (found && address.trim() === "") {
+      try {
+        const [place] = await Location.reverseGeocodeAsync(found);
         if (place) {
           const street = [place.street, place.streetNumber].filter(Boolean).join(" ");
           const line = [street, place.city].filter(Boolean).join(", ");
           if (line) setAddress(line);
         }
+      } catch (error) {
+        console.log("Address lookup failed (position is still saved):", error);
       }
-    } catch {
-      setMessage("Couldn't get your location. Check that GPS is on.");
-    } finally {
-      setLocating(false);
     }
   };
 
