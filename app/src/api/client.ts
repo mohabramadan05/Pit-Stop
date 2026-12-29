@@ -55,6 +55,8 @@ export interface Workshop {
   longitude: number | null;
   avg_rating: number;
   services?: Service[];
+  phone?: string | null;
+  photo_url?: string | null;
 }
 
 export interface Appointment {
@@ -97,7 +99,7 @@ export function getErrorMessage(error: unknown): string {
 export function imageUrl(path: string | null | undefined): string | null {
   if (!path) return null;
   if (/^(https?:|file:|content:)/.test(path)) return path;
-  return ${API_URL}${path};
+  return `${API_URL}${path}`;
 }
 
 export const uploadsApi = {
@@ -115,7 +117,7 @@ export const uploadsApi = {
     let response: Response;
     try {
       // fetch (not axios) is the most reliable way to send files from React Native
-      response = await fetch(${API_URL}/uploads, { method: "POST", body: form });
+      response = await fetch(`${API_URL}/uploads`, { method: "POST", body: form });
     } catch {
       throw new Error("Can't reach the server to upload the photo. Check the IP in client.ts and the Wi-Fi.");
     }
@@ -152,6 +154,18 @@ export const authApi = {
 export const workshopsApi = {
   getAll: () => api.get<Workshop[]>("/workshops").then((r) => r.data),
   getById: (id: number) => api.get<Workshop>(`/workshops/${id}`).then((r) => r.data),
+  update: (
+    id: number,
+    data: {
+      name: string;
+      phone: string;
+      address: string;
+      latitude?: number | null;
+      longitude?: number | null;
+      photoUrl?: string | null;
+    }
+  ) => api.put<Workshop>(`/workshops/${id}`
+    , data).then((r) => r.data),
 };
 
 // ---------- Cars ----------

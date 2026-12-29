@@ -101,7 +101,7 @@ const upload = multer({
     destination: UPLOAD_DIR,
     filename: (req, file, cb) => {
       const ext = path.extname(file.originalname).toLowerCase() || ".jpg";
-      cb(null, ${Date.now()}-${Math.round(Math.random() * 1e6)}${ext});
+      cb(null, `${Date.now()}-${Math.round(Math.random() * 1e6)}${ext}`);
     },
   }),
   limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
@@ -119,7 +119,7 @@ app.post("/uploads", (req, res) => {
   upload.single("photo")(req, res, (err) => {
     if (err) return res.status(400).json({ error: err.message });
     if (!req.file) return res.status(400).json({ error: "Send an image in the 'photo' field" });
-    res.status(201).json({ url: /uploads/${req.file.filename} });
+    res.status(201).json({ url: `/uploads/${req.file.filename}`});
   });
 });
 
@@ -197,6 +197,32 @@ app.get("/workshops/:id", safe(async (req, res) => {
 
   res.json(w);
 }));
+
+// Update a workshop's profile (workshop name, phone, address, map pin, photo)
+// body: { name, phone, address, latitude, longitude, photoUrl }
+app.put("/workshops/:id", safe(async (req, res) => {
+  const id = Number(req.params.id);
+  const { name, phone, address, latitude, longitude, photoUrl } = req.body;
+
+  const w = await one(`SELECT user_id FROM workshops WHERE id = :id`, { id });
+  if (!w) return res.status(404).json({ error: "Workshop not found" });
+
+  // The name and phone also live on the workshop's user account, so update both in one transaction
+  await tx([
+      [`UPDATE workshops
+          SET name = :name, address = :address, latitude = :lat, longitude = :lng, photo_url = :photo
+        WHERE id = :id`,
+     { name: v(name), address: v(address), lat: v(latitude), lng: v(longitude), photo: v(photoUrl), id }],
+    [`UPDATE users SET full_name = :name, phone = :phone WHERE id = :userId`,
+     { name: v(name), phone: v(phone), userId: w.user_id }],
+  ]);
+
+  res.json(await one(
+    `SELECT w.*, u.phone FROM workshops w JOIN users u ON u.id = w.user_id WHERE w.id = :id`,
+    { id }
+  ));
+}));
+
 
 // ---------- CARS ----------
 app.get("/cars", safe(async (req, res) => {
