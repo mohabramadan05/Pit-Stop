@@ -9,6 +9,7 @@ import LoginScreen from "./src/screens/LoginScreen";
 import RegisterScreen from "./src/screens/RegisterScreen";
 import WelcomeScreen from "./src/screens/WelcomeScreen";
 import WorkshopDetailsScreen from "./src/screens/WorkshopDetailsScreen";
+import WorkshopProfileScreen from "./src/screens/WorkshopProfileScreen";
 import RequestsScreen from "./src/screens/RequestsScreen";
 import RequestDetailsScreen from "./src/screens/RequestDetailsScreen";
 import MainTabs from "./src/navigation/MainTabs";
@@ -19,6 +20,7 @@ export type RootStackParamList = {
   Login: undefined;
   Register: undefined;
   Welcome: undefined; // temp: workshop accounts, until their Requests page exists
+  WorkshopProfile: undefined;
   Requests: undefined;
   RequestDetails: { request: Appointment };
   Main: undefined; // the owner's bottom tabs (Home / Garage / Bookings)
@@ -62,6 +64,7 @@ function RootNavigator() {
         <>
           <Stack.Screen name="Requests" component={RequestsScreen} />
           <Stack.Screen name="RequestDetails" component={RequestDetailsScreen} />
+          <Stack.Screen name="WorkshopProfile" component={WorkshopProfileScreen} />
 
         </>
 

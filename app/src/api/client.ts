@@ -87,8 +87,44 @@ export function getErrorMessage(error: unknown): string {
     if (serverMessage) return serverMessage;
     if (!error.response) return "Can't reach the server. Check the IP in client.ts and that you're on the same Wi-Fi.";
   }
+  if (error instanceof Error && error.message) return error.message;
   return "Something went wrong. Please try again.";
 }
+
+// ---------- Images ----------
+// Turns a photo path from the database ("/uploads/123.jpg") into a full URL the phone can load.
+// Local files from the camera ("file:///...") and full URLs are returned as they are.
+export function imageUrl(path: string | null | undefined): string | null {
+  if (!path) return null;
+  if (/^(https?:|file:|content:)/.test(path)) return path;
+  return ${API_URL}${path};
+}
+
+export const uploadsApi = {
+  // POST /uploads: sends a photo from the camera or gallery to the server.
+  // Returns the path to save in the database, e.g. "/uploads/1767044400000-123456.jpg".
+  uploadImage: async (localUri: string): Promise<string> => {
+    const name = localUri.split("/").pop()  "photo.jpg";
+    const ext = name.split(".").pop()?.toLowerCase();
+    const type = ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
+
+    const form = new FormData();
+    // React Native's FormData takes { uri, name, type } for a file
+    form.append("photo", { uri: localUri, name, type } as unknown as Blob);
+
+    let response: Response;
+    try {
+      // fetch (not axios) is the most reliable way to send files from React Native
+      response = await fetch(${API_URL}/uploads, { method: "POST", body: form });
+    } catch {
+      throw new Error("Can't reach the server to upload the photo. Check the IP in client.ts and the Wi-Fi.");
+    }
+    const data = (await response.json().catch(() => ({}))) as { url?: string; error?: string };
+    if (!response.ok  !data.url) throw new Error(data.error ?? "The photo couldn't be uploaded.");
+    return data.url;
+  },
+};
+
 
 // ---------- Auth & users ----------
 export const authApi = {

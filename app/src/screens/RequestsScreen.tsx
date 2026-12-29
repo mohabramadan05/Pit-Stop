@@ -69,7 +69,7 @@ export default function RequestsScreen() {
   const [message, setMessage] = useState(""); // snackbar
 
   // TODO: navigate to the Workshop profile screen once it exists
-  const openProfile = () => {};
+  const openProfile = () => navigation.navigate("WorkshopProfile");
   // TODO: navigate to the Request details screen once it exists
   const openDetails = (request: Appointment) => navigation.navigate("RequestDetails",{request});
 
