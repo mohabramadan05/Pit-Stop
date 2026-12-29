@@ -20,7 +20,7 @@ export type RootStackParamList = {
   Register: undefined;
   Welcome: undefined; // temp: workshop accounts, until their Requests page exists
   Requests: undefined;
-  RequestsDetails: { request: Appointment };
+  RequestDetails: { request: Appointment };
   Main: undefined; // the owner's bottom tabs (Home / Garage / Bookings)
   WorkshopDetails: { workshopId: number; name: string }; // opened from a card on Home
 };

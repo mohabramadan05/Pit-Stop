@@ -71,7 +71,7 @@ export default function RequestsScreen() {
   // TODO: navigate to the Workshop profile screen once it exists
   const openProfile = () => {};
   // TODO: navigate to the Request details screen once it exists
-  const openDetails = (_request: Appointment) => navigation.navigate("RequestDetails",{request});
+  const openDetails = (request: Appointment) => navigation.navigate("RequestDetails",{request});
 
   // GET /appointments?workshopId=...
   const loadRequests = useCallback(async () => {

@@ -5,7 +5,7 @@ import axios from "axios";
 // Find the IP with `ipconfig` (IPv4 Address). Do NOT use "localhost":
 // on the phone, localhost means the phone itself.
 // ------------------------------------------------------------------
-export const API_URL = "http://192.168.0.101:3000";
+export const API_URL = "http://192.168.0.100:3000";
 // export const API_URL = "http://100.74.29.41:3000"
 
 export const api = axios.create({
@@ -73,7 +73,7 @@ export interface Appointment {
   model: string;
   plate_number: string;
   year?: number | null;
-  milage?: number | null;
+  mileage?: number | null;
   duration_min?: number | null;
   owner_name?: string | null;
   owner_phone?: string | null;
