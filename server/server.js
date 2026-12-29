@@ -1,6 +1,10 @@
 const express = require("express");
 const cors = require("cors");
 const oracledb = require("oracledb");
+const path = require("path");
+const fs = require("fs");
+const multer = require("multer");
+
 
 // ---------- CONFIG: change these to match your Oracle install ----------
 const DB = {
@@ -85,6 +89,39 @@ const APPT = `
 const app = express();
 app.use(cors());
 app.use(express.json());
+
+// ---------- IMAGE UPLOADS ----------
+// Photos (workshop photo, later car and issue photos) are saved as files in server/uploads/.
+// The database stores only their path, e.g. "/uploads/1767044400000-123456.jpg".
+const UPLOAD_DIR = path.join(__dirname, "uploads");
+fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: UPLOAD_DIR,
+    filename: (req, file, cb) => {
+      const ext = path.extname(file.originalname).toLowerCase() || ".jpg";
+      cb(null, ${Date.now()}-${Math.round(Math.random() * 1e6)}${ext});
+    },
+  }),
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype.startsWith("image/")) cb(null, true);
+    else cb(new Error("Only image files can be uploaded"));
+  },
+});
+
+// Serve the saved files: GET /uploads/<name>.jpg
+app.use("/uploads", express.static(UPLOAD_DIR));
+
+// Upload one image in the form field "photo" -> { url: "/uploads/<name>.jpg" }
+app.post("/uploads", (req, res) => {
+  upload.single("photo")(req, res, (err) => {
+    if (err) return res.status(400).json({ error: err.message });
+    if (!req.file) return res.status(400).json({ error: "Send an image in the 'photo' field" });
+    res.status(201).json({ url: /uploads/${req.file.filename} });
+  });
+});
 
 // ---------- AUTH / USERS ----------
 app.post("/auth/register", safe(async (req, res) => {
