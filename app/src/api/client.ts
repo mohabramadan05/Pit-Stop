@@ -72,6 +72,12 @@ export interface Appointment {
   make: string;
   model: string;
   plate_number: string;
+  year?: number | null;
+  milage?: number | null;
+  duration_min?: number | null;
+  owner_name?: string | null;
+  owner_phone?: string | null;
+  
 }
 
 // ---------- Error helper: turns any request error into a readable message ----------

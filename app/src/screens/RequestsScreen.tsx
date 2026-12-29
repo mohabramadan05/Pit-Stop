@@ -11,10 +11,13 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Snackbar, Text } from "react-native-paper";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useFocusEffect } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import {NativeStackNavigationProp} from "@react-navigation/native-stack";
 import { Appointment, AppointmentStatus, appointmentsApi, getErrorMessage } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { colors } from "../theme";
+import type { RootStackParamList } from "../../App";
+
 
 // ------------------------------------------------------------------
 // Helpers (outside the component: they don't depend on its state)
@@ -57,7 +60,7 @@ function formatWhen(iso: string): string {
 // ------------------------------------------------------------------
 export default function RequestsScreen() {
   const { user, logout } = useAuth();
-
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, "Requests">>();
   const [requests, setRequests] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true); // first load
   const [refreshing, setRefreshing] = useState(false); // pull-to-refresh
@@ -68,7 +71,7 @@ export default function RequestsScreen() {
   // TODO: navigate to the Workshop profile screen once it exists
   const openProfile = () => {};
   // TODO: navigate to the Request details screen once it exists
-  const openDetails = (_request: Appointment) => {};
+  const openDetails = (_request: Appointment) => navigation.navigate("RequestDetails",{request});
 
   // GET /appointments?workshopId=...
   const loadRequests = useCallback(async () => {

@@ -10,14 +10,17 @@ import RegisterScreen from "./src/screens/RegisterScreen";
 import WelcomeScreen from "./src/screens/WelcomeScreen";
 import WorkshopDetailsScreen from "./src/screens/WorkshopDetailsScreen";
 import RequestsScreen from "./src/screens/RequestsScreen";
+import RequestDetailsScreen from "./src/screens/RequestDetailsScreen";
 import MainTabs from "./src/navigation/MainTabs";
 import { colors, theme } from "./src/theme";
+import type { Appointment } from "./src/api/client";
 
 export type RootStackParamList = {
   Login: undefined;
   Register: undefined;
   Welcome: undefined; // temp: workshop accounts, until their Requests page exists
-  Requests: undefined; 
+  Requests: undefined;
+  RequestsDetails: { request: Appointment };
   Main: undefined; // the owner's bottom tabs (Home / Garage / Bookings)
   WorkshopDetails: { workshopId: number; name: string }; // opened from a card on Home
 };
@@ -44,7 +47,7 @@ function RootNavigator() {
           <Stack.Screen name="Login" component={LoginScreen} />
           <Stack.Screen name="Register" component={RegisterScreen} />
         </>
-        ) : user.role === "owner" ? (
+      ) : user.role === "owner" ? (
         // Car owners: the tabs (Home first), plus screens that open on top of them
         <>
           <Stack.Screen name="Main" component={MainTabs} />
@@ -56,10 +59,15 @@ function RootNavigator() {
         </>
       ) : (
         // Workshops: their incoming booking requests
-        <Stack.Screen name="Requests" component={RequestsScreen} />
+        <>
+          <Stack.Screen name="Requests" component={RequestsScreen} />
+          <Stack.Screen name="RequestDetails" component={RequestDetailsScreen} />
+
+        </>
+
       )}
 
-     
+
     </Stack.Navigator>
   );
 }
