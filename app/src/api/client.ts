@@ -106,7 +106,7 @@ export const uploadsApi = {
   // POST /uploads: sends a photo from the camera or gallery to the server.
   // Returns the path to save in the database, e.g. "/uploads/1767044400000-123456.jpg".
   uploadImage: async (localUri: string): Promise<string> => {
-    const name = localUri.split("/").pop()  "photo.jpg";
+    const name = localUri.split("/").pop()  ?? "photo.jpg";
     const ext = name.split(".").pop()?.toLowerCase();
     const type = ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
 
@@ -122,7 +122,7 @@ export const uploadsApi = {
       throw new Error("Can't reach the server to upload the photo. Check the IP in client.ts and the Wi-Fi.");
     }
     const data = (await response.json().catch(() => ({}))) as { url?: string; error?: string };
-    if (!response.ok  !data.url) throw new Error(data.error ?? "The photo couldn't be uploaded.");
+    if (!response.ok  && !data.url) throw new Error(data.error ?? "The photo couldn't be uploaded.");
     return data.url;
   },
 };
