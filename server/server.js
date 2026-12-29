@@ -71,13 +71,16 @@ const getUser = (id) =>
 
 const APPT = `
   SELECT a.id, a.car_id, a.workshop_id, a.service_id, a.scheduled_at, a.status,
-         a.notes, a.issue_photo_url,
-         s.name AS service_name, s.price, w.name AS workshop_name,
-         c.make, c.model, c.plate_number
+  a.notes, a.issue_photo_url,
+  s.name AS service_name, s.price, s.duration_min,
+  w.name AS workshop_name,
+  c.make, c.model, c.plate_number, c.year, c.mileage,
+  u.full_name AS owner_name, u.phone AS owner_phone
   FROM appointments a
   JOIN services  s ON s.id = a.service_id
   JOIN workshops w ON w.id = a.workshop_id
-  JOIN cars      c ON c.id = a.car_id`;
+  JOIN cars      c ON c.id = a.car_id
+  JOIN users     u ON u.id = c.owner_id`;
 
 const app = express();
 app.use(cors());
@@ -169,8 +172,10 @@ app.post("/cars", safe(async (req, res) => {
     `INSERT INTO cars (owner_id, make, model, year, plate_number, mileage, photo_url)
      VALUES (:ownerId, :make, :model, :year, :plate, :mileage, :photo)
      RETURNING id INTO :id`,
-    { ownerId: v(ownerId), make: v(make), model: v(model), year: v(year), plate: v(plateNumber),
-      mileage: v(mileage), photo: v(photoUrl), id: OUT_ID }
+    {
+      ownerId: v(ownerId), make: v(make), model: v(model), year: v(year), plate: v(plateNumber),
+      mileage: v(mileage), photo: v(photoUrl), id: OUT_ID
+    }
   );
   res.status(201).json(await one(`SELECT * FROM cars WHERE id = :id`, { id: r.outBinds.id[0] }));
 }));
@@ -203,9 +208,11 @@ app.post("/appointments", safe(async (req, res) => {
     `INSERT INTO appointments (car_id, workshop_id, service_id, scheduled_at, notes, issue_photo_url)
      VALUES (:carId, :workshopId, :serviceId, :scheduledAt, :notes, :photo)
      RETURNING id INTO :id`,
-    { carId: v(carId), workshopId: v(workshopId), serviceId: v(serviceId),
+    {
+      carId: v(carId), workshopId: v(workshopId), serviceId: v(serviceId),
       scheduledAt: scheduledAt ? new Date(scheduledAt) : null,
-      notes: v(notes), photo: v(issuePhotoUrl), id: OUT_ID }
+      notes: v(notes), photo: v(issuePhotoUrl), id: OUT_ID
+    }
   );
   res.status(201).json(await one(`${APPT} WHERE a.id = :id`, { id: r.outBinds.id[0] }));
 }));
