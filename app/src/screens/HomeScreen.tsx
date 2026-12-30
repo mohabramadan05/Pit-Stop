@@ -1,11 +1,24 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
+import {
+  ActivityIndicator,
+  FlatList,
+  Image,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Text } from "react-native-paper";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { getErrorMessage, Workshop, workshopsApi } from "../api/client";
+import {
+  getErrorMessage,
+  imageUrl,
+  Workshop,
+  workshopsApi,
+} from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { colors } from "../theme";
 import type { RootStackParamList } from "../../App";
@@ -25,7 +38,12 @@ const TILE_COLORS = ["#1F4E5F", "#3A3A40", "#2F6A80", "#5A4636"];
 
 // The server sends latitude/longitude but not a distance, so we work it out ourselves.
 // This is the "haversine" formula: straight-line distance between two points on a sphere.
-function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+function distanceKm(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number,
+): number {
   const toRad = (degrees: number) => (degrees * Math.PI) / 180;
   const dLat = toRad(lat2 - lat1);
   const dLon = toRad(lon2 - lon1);
@@ -49,7 +67,8 @@ export default function HomeScreen() {
   // (from App.tsx) so TypeScript checks the screen name and its params for us.
   // WorkshopDetails lives in the root stack, one level above these tabs; navigate()
   // automatically looks upwards until it finds a screen with that name.
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
   // State = values that, when changed, make React redraw the screen.
   const [workshops, setWorkshops] = useState<WorkshopWithDistance[]>([]);
@@ -69,12 +88,19 @@ export default function HomeScreen() {
         ...w,
         distanceKm:
           w.latitude !== null && w.longitude !== null
-            ? distanceKm(USER_LOCATION.latitude, USER_LOCATION.longitude, w.latitude, w.longitude)
+            ? distanceKm(
+                USER_LOCATION.latitude,
+                USER_LOCATION.longitude,
+                w.latitude,
+                w.longitude,
+              )
             : null,
       }));
 
       // ...and sort so the closest is first (workshops without coordinates go last).
-      withDistance.sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));
+      withDistance.sort(
+        (a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity),
+      );
 
       setWorkshops(withDistance);
     } catch (e) {
@@ -92,7 +118,7 @@ export default function HomeScreen() {
   // Search: keep a workshop if the typed text appears in its name or address.
   const query = search.trim().toLowerCase();
   const visibleWorkshops = workshops.filter((w) =>
-    `${w.name} ${w.address ?? ""}`.toLowerCase().includes(query)
+    `${w.name} ${w.address ?? ""}`.toLowerCase().includes(query),
   );
 
   // "Mohab Ramadan" -> first name "Mohab", initials "MR"
@@ -118,7 +144,11 @@ export default function HomeScreen() {
       return (
         <View style={styles.center}>
           <Text style={styles.errorText}>{error}</Text>
-          <Button mode="outlined" onPress={loadWorkshops} textColor={colors.secondary}>
+          <Button
+            mode="outlined"
+            onPress={loadWorkshops}
+            textColor={colors.secondary}
+          >
             Try again
           </Button>
         </View>
@@ -134,12 +164,19 @@ export default function HomeScreen() {
           <WorkshopCard
             workshop={item}
             onPress={() =>
-              navigation.navigate("WorkshopDetails", { workshopId: item.id, name: item.name })
+              navigation.navigate("WorkshopDetails", {
+                workshopId: item.id,
+                name: item.name,
+              })
             }
           />
         )}
-        ListHeaderComponent={<Text style={styles.sectionTitle}>Nearby workshops</Text>}
-        ListEmptyComponent={<Text style={styles.emptyText}>No workshops found.</Text>}
+        ListHeaderComponent={
+          <Text style={styles.sectionTitle}>Nearby workshops</Text>
+        }
+        ListEmptyComponent={
+          <Text style={styles.emptyText}>No workshops found.</Text>
+        }
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled" // lets you tap a card while the keyboard is open
       />
@@ -156,15 +193,30 @@ export default function HomeScreen() {
             <Text style={styles.title}>Where to, pit crew?</Text>
           </View>
 
-    
-          <Pressable style={styles.avatar}>
-            <Text style={styles.avatarText}>{initials}</Text>
+          <Pressable
+            style={styles.avatar}
+            onPress={() => navigation.navigate("Profile")}
+            accessibilityRole="button"
+            accessibilityLabel="Your profile"
+          >
+            {user?.avatar_url ? (
+              <Image
+                source={{ uri: imageUrl(user.avatar_url)! }}
+                style={styles.avatarImage}
+              />
+            ) : (
+              <Text style={styles.avatarText}>{initials}</Text>
+            )}
           </Pressable>
         </View>
 
         {/* Location chip. The text is fixed for now (see USER_LOCATION above). */}
         <View style={styles.chip}>
-          <Ionicons name="location-outline" size={14} color={colors.secondary} />
+          <Ionicons
+            name="location-outline"
+            size={14}
+            color={colors.secondary}
+          />
           <Text style={styles.chipText}>Near you · Kielce</Text>
         </View>
 
@@ -192,14 +244,25 @@ export default function HomeScreen() {
 // One row of the list. Its own component so the code above stays readable
 // and you can reuse it on other screens.
 // ------------------------------------------------------------------
-function WorkshopCard({ workshop, onPress }: { workshop: WorkshopWithDistance; onPress: () => void }) {
+function WorkshopCard({
+  workshop,
+  onPress,
+}: {
+  workshop: WorkshopWithDistance;
+  onPress: () => void;
+}) {
   return (
     <Pressable
       // Pressable passes `pressed`, so the card can fade slightly while a finger is on it.
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
       onPress={onPress}
     >
-      <View style={[styles.tile, { backgroundColor: TILE_COLORS[workshop.id % TILE_COLORS.length] }]}>
+      <View
+        style={[
+          styles.tile,
+          { backgroundColor: TILE_COLORS[workshop.id % TILE_COLORS.length] },
+        ]}
+      >
         <MaterialCommunityIcons name="garage" size={44} color="#FFFFFF" />
       </View>
 
@@ -222,7 +285,9 @@ function WorkshopCard({ workshop, onPress }: { workshop: WorkshopWithDistance; o
           {workshop.distanceKm !== null && (
             <>
               <Text style={styles.dot}>•</Text>
-              <Text style={styles.distance}>{workshop.distanceKm.toFixed(1)} km</Text>
+              <Text style={styles.distance}>
+                {workshop.distanceKm.toFixed(1)} km
+              </Text>
             </>
           )}
         </View>
@@ -276,7 +341,13 @@ const styles = StyleSheet.create({
 
   // list
   list: { paddingHorizontal: 20, paddingBottom: 24, gap: 14 },
-  sectionTitle: { fontSize: 22, fontWeight: "800", color: colors.text, marginTop: 24, marginBottom: 6 },
+  sectionTitle: {
+    fontSize: 22,
+    fontWeight: "800",
+    color: colors.text,
+    marginTop: 24,
+    marginBottom: 6,
+  },
   emptyText: { textAlign: "center", color: colors.muted, marginTop: 24 },
 
   // card
@@ -290,7 +361,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   cardPressed: { opacity: 0.7 },
-  tile: { width: 88, height: 88, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  tile: {
+    width: 88,
+    height: 88,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   cardBody: { flex: 1, justifyContent: "space-between", paddingVertical: 2 },
   cardName: { fontSize: 18, fontWeight: "800", color: colors.text },
   cardAddress: { fontSize: 14, color: colors.muted, marginTop: 2 },
@@ -300,6 +377,13 @@ const styles = StyleSheet.create({
   distance: { fontSize: 15, color: colors.muted },
 
   // loading / error
-  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 16, padding: 24 },
+  center: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 16,
+    padding: 24,
+  },
   errorText: { textAlign: "center", color: colors.muted, fontSize: 15 },
+  avatarImage: { width: 44, height: 44, borderRadius: 22 },
 });

@@ -86,5 +86,11 @@ INSERT INTO services (workshop_id, name, price, duration_min)
 SELECT id, 'Brake check', 120, 60 FROM workshops WHERE name = 'Auto Serwis Kielce';
 
 ALTER TABLE workshops ADD (photo_url VARCHAR2(500));
+ALTER TABLE users ADD (
+  avatar_url VARCHAR2(500),
+  created_at TIMESTAMP DEFAULT SYSTIMESTAMP
+);
+UPDATE users SET created_at = SYSTIMESTAMP WHERE created_at IS NULL;
+
 
 COMMIT;

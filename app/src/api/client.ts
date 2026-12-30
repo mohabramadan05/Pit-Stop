@@ -16,7 +16,11 @@ export const api = axios.create({
 
 // ---------- Types (match the JSON the server returns) ----------
 export type Role = "owner" | "workshop";
-export type AppointmentStatus = "pending" | "confirmed" | "completed" | "cancelled";
+export type AppointmentStatus =
+  | "pending"
+  | "confirmed"
+  | "completed"
+  | "cancelled";
 
 export interface User {
   id: number;
@@ -25,8 +29,15 @@ export interface User {
   phone: string | null;
   role: Role;
   workshop_id: number | null;
+  avatar_url?: string | null; // profile photo path, e.g. "/uploads/123.jpg"
+  created_at?: string | null; // when the account was made
 }
 
+export interface UserStats {
+  cars: number;
+  bookings: number;
+  reviews: number;
+}
 export interface Car {
   id: number;
   owner_id: number;
@@ -79,15 +90,17 @@ export interface Appointment {
   duration_min?: number | null;
   owner_name?: string | null;
   owner_phone?: string | null;
-  
 }
 
 // ---------- Error helper: turns any request error into a readable message ----------
 export function getErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
-    const serverMessage = (error.response?.data as { error?: string } | undefined)?.error;
+    const serverMessage = (
+      error.response?.data as { error?: string } | undefined
+    )?.error;
     if (serverMessage) return serverMessage;
-    if (!error.response) return "Can't reach the server. Check the IP in client.ts and that you're on the same Wi-Fi.";
+    if (!error.response)
+      return "Can't reach the server. Check the IP in client.ts and that you're on the same Wi-Fi.";
   }
   if (error instanceof Error && error.message) return error.message;
   return "Something went wrong. Please try again.";
@@ -108,7 +121,12 @@ export const uploadsApi = {
   uploadImage: async (localUri: string): Promise<string> => {
     const name = localUri.split("/").pop() ?? "photo.jpg";
     const ext = name.split(".").pop()?.toLowerCase();
-    const type = ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
+    const type =
+      ext === "png"
+        ? "image/png"
+        : ext === "webp"
+          ? "image/webp"
+          : "image/jpeg";
 
     const form = new FormData();
     // React Native's FormData takes { uri, name, type } for a file
@@ -124,7 +142,6 @@ export const uploadsApi = {
     return response.data.url;
   },
 };
-
 
 // ---------- Auth & users ----------
 export const authApi = {
@@ -142,8 +159,15 @@ export const authApi = {
     longitude?: number;
   }) => api.post<User>("/auth/register", data).then((r) => r.data),
 
-  updateProfile: (id: number, data: { fullName: string; phone?: string }) =>
-    api.put<User>(`/users/${id}`, data).then((r) => r.data),
+  updateProfile: (
+    id: number,
+    data: { fullName: string; phone?: string; avatarUrl?: string | null },
+  ) => api.put<User>("/users/" + id, data).then((r) => r.data),
+
+  getUser: (id: number) => api.get<User>("/users/" + id).then((r) => r.data),
+
+  getStats: (id: number) =>
+    api.get<UserStats>("/users/" + id + "/stats").then((r) => r.data),
 
   deleteAccount: (id: number) => api.delete(`/users/${id}`),
 };
@@ -151,7 +175,8 @@ export const authApi = {
 // ---------- Workshops ----------
 export const workshopsApi = {
   getAll: () => api.get<Workshop[]>("/workshops").then((r) => r.data),
-  getById: (id: number) => api.get<Workshop>(`/workshops/${id}`).then((r) => r.data),
+  getById: (id: number) =>
+    api.get<Workshop>(`/workshops/${id}`).then((r) => r.data),
   update: (
     id: number,
     data: {
@@ -161,9 +186,8 @@ export const workshopsApi = {
       latitude?: number | null;
       longitude?: number | null;
       photoUrl?: string | null;
-    }
-  ) => api.put<Workshop>(`/workshops/${id}`
-    , data).then((r) => r.data),
+    },
+  ) => api.put<Workshop>(`/workshops/${id}`, data).then((r) => r.data),
 };
 
 // ---------- Cars ----------
@@ -181,16 +205,21 @@ export const carsApi = {
     api.get<Car[]>("/cars", { params: { ownerId } }).then((r) => r.data),
   create: (ownerId: number, car: CarInput) =>
     api.post<Car>("/cars", { ownerId, ...car }).then((r) => r.data),
-  update: (id: number, car: CarInput) => api.put<Car>(`/cars/${id}`, car).then((r) => r.data),
+  update: (id: number, car: CarInput) =>
+    api.put<Car>(`/cars/${id}`, car).then((r) => r.data),
   remove: (id: number) => api.delete(`/cars/${id}`),
 };
 
 // ---------- Appointments ----------
 export const appointmentsApi = {
   getForOwner: (ownerId: number) =>
-    api.get<Appointment[]>("/appointments", { params: { ownerId } }).then((r) => r.data),
+    api
+      .get<Appointment[]>("/appointments", { params: { ownerId } })
+      .then((r) => r.data),
   getForWorkshop: (workshopId: number) =>
-    api.get<Appointment[]>("/appointments", { params: { workshopId } }).then((r) => r.data),
+    api
+      .get<Appointment[]>("/appointments", { params: { workshopId } })
+      .then((r) => r.data),
   create: (data: {
     carId: number;
     workshopId: number;
@@ -200,7 +229,9 @@ export const appointmentsApi = {
     issuePhotoUrl?: string;
   }) => api.post<Appointment>("/appointments", data).then((r) => r.data),
   setStatus: (id: number, status: Exclude<AppointmentStatus, "pending">) =>
-    api.put<Appointment>(`/appointments/${id}/status`, { status }).then((r) => r.data),
+    api
+      .put<Appointment>(`/appointments/${id}/status`, { status })
+      .then((r) => r.data),
   remove: (id: number) => api.delete(`/appointments/${id}`),
 };
 

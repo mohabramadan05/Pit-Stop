@@ -1,6 +1,9 @@
 import { StatusBar } from "expo-status-bar";
 import { ActivityIndicator, View } from "react-native";
-import { NavigationContainer } from "@react-navigation/native";
+import {
+  NavigationContainer,
+  NavigatorScreenParams,
+} from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { PaperProvider } from "react-native-paper";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -13,7 +16,8 @@ import WorkshopProfileScreen from "./src/screens/WorkshopProfileScreen";
 import RequestsScreen from "./src/screens/RequestsScreen";
 import RequestDetailsScreen from "./src/screens/RequestDetailsScreen";
 import RequestHistoryScreen from "./src/screens/RequestHistoryScreen";
-import MainTabs from "./src/navigation/MainTabs";
+import MainTabs, { MainTabParamList } from "./src/navigation/MainTabs";
+import ProfileScreen from "./src/screens/ProfileScreen";
 import { colors, theme } from "./src/theme";
 import type { Appointment } from "./src/api/client";
 
@@ -25,7 +29,10 @@ export type RootStackParamList = {
   Requests: undefined;
   RequestHistory: undefined; // previous (completed / declined) requests
   RequestDetails: { request: Appointment };
-  Main: undefined; // the owner's bottom tabs (Home / Garage / Bookings)
+  Bookings: undefined;
+  Garage: undefined;
+  Main: NavigatorScreenParams<MainTabParamList> | undefined; // the owner's bottom tabs (Home / Garage / Bookings)
+  Profile: undefined; // the owner's profile, opened from the avatar on Home
   WorkshopDetails: { workshopId: number; name: string }; // opened from a card on Home
 };
 
@@ -37,7 +44,14 @@ function RootNavigator() {
   // While the saved login is being read from the device, show a spinner
   if (loading) {
     return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: colors.background }}>
+      <View
+        style={{
+          flex: 1,
+          justifyContent: "center",
+          alignItems: "center",
+          backgroundColor: colors.background,
+        }}
+      >
         <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
@@ -60,19 +74,26 @@ function RootNavigator() {
             component={WorkshopDetailsScreen}
             options={{ headerShown: true, title: "Workshop" }}
           />
+          <Stack.Screen name="Profile" component={ProfileScreen} />
         </>
       ) : (
         // Workshops: their incoming booking requests
         <>
           <Stack.Screen name="Requests" component={RequestsScreen} />
-          <Stack.Screen name="RequestDetails" component={RequestDetailsScreen} />
-          <Stack.Screen name="WorkshopProfile" component={WorkshopProfileScreen} />
-          <Stack.Screen name="RequestHistory" component={RequestHistoryScreen} />
+          <Stack.Screen
+            name="RequestDetails"
+            component={RequestDetailsScreen}
+          />
+          <Stack.Screen
+            name="WorkshopProfile"
+            component={WorkshopProfileScreen}
+          />
+          <Stack.Screen
+            name="RequestHistory"
+            component={RequestHistoryScreen}
+          />
         </>
-
       )}
-
-
     </Stack.Navigator>
   );
 }
