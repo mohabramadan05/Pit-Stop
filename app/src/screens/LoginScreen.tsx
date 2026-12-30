@@ -115,12 +115,12 @@ export default function LoginScreen() {
               Enter your password
             </HelperText>
 
-            <Pressable
+            {/* <Pressable
               style={styles.forgot}
               onPress={() => setMessage("Password reset isn't available yet.")}
             >
               <Text style={styles.link}>Forgot password?</Text>
-            </Pressable>
+            </Pressable> */}
           </View>
 
           <View style={styles.flex} />
