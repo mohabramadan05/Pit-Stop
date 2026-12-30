@@ -5,7 +5,7 @@ import axios from "axios";
 // Find the IP with `ipconfig` (IPv4 Address). Do NOT use "localhost":
 // on the phone, localhost means the phone itself.
 // ------------------------------------------------------------------
-export const API_URL = "http://192.168.0.100:3000";
+export const API_URL = "http://192.168.0.101:3000";
 // export const API_URL = "http://100.74.29.41:3000"
 
 export const api = axios.create({
@@ -106,7 +106,7 @@ export const uploadsApi = {
   // POST /uploads: sends a photo from the camera or gallery to the server.
   // Returns the path to save in the database, e.g. "/uploads/1767044400000-123456.jpg".
   uploadImage: async (localUri: string): Promise<string> => {
-    const name = localUri.split("/").pop()  ?? "photo.jpg";
+    const name = localUri.split("/").pop() ?? "photo.jpg";
     const ext = name.split(".").pop()?.toLowerCase();
     const type = ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
 
@@ -114,16 +114,14 @@ export const uploadsApi = {
     // React Native's FormData takes { uri, name, type } for a file
     form.append("photo", { uri: localUri, name, type } as unknown as Blob);
 
-    let response: Response;
-    try {
-      // fetch (not axios) is the most reliable way to send files from React Native
-      response = await fetch(`${API_URL}/uploads`, { method: "POST", body: form });
-    } catch {
-      throw new Error("Can't reach the server to upload the photo. Check the IP in client.ts and the Wi-Fi.");
-    }
-    const data = (await response.json().catch(() => ({}))) as { url?: string; error?: string };
-    if (!response.ok  && !data.url) throw new Error(data.error ?? "The photo couldn't be uploaded.");
-    return data.url;
+    // axios, not fetch: in Expo SDK 58 the global fetch can't send { uri } files,
+    // but axios uses React Native's own networking, which can.
+    const response = await api.post<{ url: string }>("/uploads", form, {
+      headers: { "Content-Type": "multipart/form-data" },
+      transformRequest: (data) => data, // send the FormData as it is
+      timeout: 30000, // photos can take longer than normal requests
+    });
+    return response.data.url;
   },
 };
 

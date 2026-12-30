@@ -12,6 +12,7 @@ import WorkshopDetailsScreen from "./src/screens/WorkshopDetailsScreen";
 import WorkshopProfileScreen from "./src/screens/WorkshopProfileScreen";
 import RequestsScreen from "./src/screens/RequestsScreen";
 import RequestDetailsScreen from "./src/screens/RequestDetailsScreen";
+import RequestHistoryScreen from "./src/screens/RequestHistoryScreen";
 import MainTabs from "./src/navigation/MainTabs";
 import { colors, theme } from "./src/theme";
 import type { Appointment } from "./src/api/client";
@@ -22,6 +23,7 @@ export type RootStackParamList = {
   Welcome: undefined; // temp: workshop accounts, until their Requests page exists
   WorkshopProfile: undefined;
   Requests: undefined;
+  RequestHistory: undefined; // previous (completed / declined) requests
   RequestDetails: { request: Appointment };
   Main: undefined; // the owner's bottom tabs (Home / Garage / Bookings)
   WorkshopDetails: { workshopId: number; name: string }; // opened from a card on Home
@@ -65,7 +67,7 @@ function RootNavigator() {
           <Stack.Screen name="Requests" component={RequestsScreen} />
           <Stack.Screen name="RequestDetails" component={RequestDetailsScreen} />
           <Stack.Screen name="WorkshopProfile" component={WorkshopProfileScreen} />
-
+          <Stack.Screen name="RequestHistory" component={RequestHistoryScreen} />
         </>
 
       )}

@@ -85,4 +85,6 @@ SELECT id, 'Annual inspection', 99, 30 FROM workshops WHERE name = 'Auto Serwis 
 INSERT INTO services (workshop_id, name, price, duration_min)
 SELECT id, 'Brake check', 120, 60 FROM workshops WHERE name = 'Auto Serwis Kielce';
 
+ALTER TABLE workshops ADD (photo_url VARCHAR2(500));
+
 COMMIT;

@@ -12,23 +12,45 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Snackbar, Text } from "react-native-paper";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import {NativeStackNavigationProp} from "@react-navigation/native-stack";
-import { Appointment, AppointmentStatus, appointmentsApi, getErrorMessage } from "../api/client";
+import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import {
+  Appointment,
+  AppointmentStatus,
+  appointmentsApi,
+  getErrorMessage,
+} from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { colors } from "../theme";
 import type { RootStackParamList } from "../../App";
-
 
 // ------------------------------------------------------------------
 // Helpers (outside the component: they don't depend on its state)
 // ------------------------------------------------------------------
 
 // Status chip colours from the design: [background, text, dot]
-const STATUS_STYLE: Record<AppointmentStatus, { bg: string; fg: string; dot: string; label: string }> = {
+const STATUS_STYLE: Record<
+  AppointmentStatus,
+  { bg: string; fg: string; dot: string; label: string }
+> = {
   pending: { bg: "#FEF3C7", fg: "#92400E", dot: "#D97706", label: "Pending" },
-  confirmed: { bg: "#DBEAFE", fg: "#1D4ED8", dot: "#2563EB", label: "Confirmed" },
-  completed: { bg: "#DCFCE7", fg: "#15803D", dot: "#16A34A", label: "Completed" },
-  cancelled: { bg: "#F3F4F6", fg: "#4B5563", dot: "#9CA3AF", label: "Cancelled" },
+  confirmed: {
+    bg: "#DBEAFE",
+    fg: "#1D4ED8",
+    dot: "#2563EB",
+    label: "Confirmed",
+  },
+  completed: {
+    bg: "#DCFCE7",
+    fg: "#15803D",
+    dot: "#16A34A",
+    label: "Completed",
+  },
+  cancelled: {
+    bg: "#F3F4F6",
+    fg: "#4B5563",
+    dot: "#9CA3AF",
+    label: "Cancelled",
+  },
 };
 
 // Coloured placeholder tiles for requests without an issue photo (from the design)
@@ -39,7 +61,20 @@ const TILE_COLORS = [
 ];
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
 
 // "Today · 13:30", "Tomorrow · 8:00" or "Mon 9 Nov · 10:30"
 function formatWhen(iso: string): string {
@@ -60,7 +95,8 @@ function formatWhen(iso: string): string {
 // ------------------------------------------------------------------
 export default function RequestsScreen() {
   const { user, logout } = useAuth();
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, "Requests">>();
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RootStackParamList, "Requests">>();
   const [requests, setRequests] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true); // first load
   const [refreshing, setRefreshing] = useState(false); // pull-to-refresh
@@ -71,14 +107,19 @@ export default function RequestsScreen() {
   // TODO: navigate to the Workshop profile screen once it exists
   const openProfile = () => navigation.navigate("WorkshopProfile");
   // TODO: navigate to the Request details screen once it exists
-  const openDetails = (request: Appointment) => navigation.navigate("RequestDetails",{request});
+  const openDetails = (request: Appointment) =>
+    navigation.navigate("RequestDetails", { request });
 
   // GET /appointments?workshopId=...
   const loadRequests = useCallback(async () => {
     if (!user?.workshop_id) return;
     try {
       const data = await appointmentsApi.getForWorkshop(user.workshop_id);
-      setRequests(data);
+      setRequests(
+        data.filter((a) =>
+          a.status === "pending" ? true : a.status === "confirmed",
+        ),
+      );
       setLoadError("");
     } catch (error) {
       setLoadError(getErrorMessage(error));
@@ -92,7 +133,7 @@ export default function RequestsScreen() {
   useFocusEffect(
     useCallback(() => {
       loadRequests();
-    }, [loadRequests])
+    }, [loadRequests]),
   );
 
   const onRefresh = () => {
@@ -101,13 +142,22 @@ export default function RequestsScreen() {
   };
 
   // PUT /appointments/:id/status
-  const changeStatus = async (id: number, status: "confirmed" | "cancelled" | "completed") => {
+  const changeStatus = async (
+    id: number,
+    status: "confirmed" | "cancelled" | "completed",
+  ) => {
     setBusyId(id);
     try {
       const updated = await appointmentsApi.setStatus(id, status);
       // Replace just that one request in the list
-      setRequests((list) => list.map((r) => (r.id === id ? { ...r, ...updated } : r)));
-      const done = { confirmed: "Request accepted", cancelled: "Request declined", completed: "Marked as completed" };
+      setRequests((list) =>
+        list.map((r) => (r.id === id ? { ...r, ...updated } : r)),
+      );
+      const done = {
+        confirmed: "Request accepted",
+        cancelled: "Request declined",
+        completed: "Marked as completed",
+      };
       setMessage(done[status]);
     } catch (error) {
       setMessage(getErrorMessage(error));
@@ -125,6 +175,7 @@ export default function RequestsScreen() {
     return (
       <View style={styles.card}>
         {/* Top part: opens the details */}
+
         <Pressable
           onPress={() => openDetails(item)}
           style={({ pressed }) => [styles.cardTop, pressed && styles.pressed]}
@@ -132,10 +183,23 @@ export default function RequestsScreen() {
           accessibilityLabel={`${item.service_name}, ${status.label}, ${formatWhen(item.scheduled_at)}`}
         >
           {item.issue_photo_url ? (
-            <Image source={{ uri: item.issue_photo_url }} style={styles.thumb} />
+            <Image
+              source={{ uri: item.issue_photo_url }}
+              style={styles.thumb}
+            />
           ) : (
-            <View style={[styles.thumb, styles.thumbEmpty, { backgroundColor: tile.bg }]}>
-              <MaterialCommunityIcons name="image-outline" size={30} color={tile.fg} />
+            <View
+              style={[
+                styles.thumb,
+                styles.thumbEmpty,
+                { backgroundColor: tile.bg },
+              ]}
+            >
+              <MaterialCommunityIcons
+                name="image-outline"
+                size={30}
+                color={tile.fg}
+              />
             </View>
           )}
 
@@ -145,20 +209,33 @@ export default function RequestsScreen() {
                 {item.service_name}
               </Text>
               <View style={[styles.chip, { backgroundColor: status.bg }]}>
-                <View style={[styles.chipDot, { backgroundColor: status.dot }]} />
-                <Text style={[styles.chipText, { color: status.fg }]}>{status.label}</Text>
+                <View
+                  style={[styles.chipDot, { backgroundColor: status.dot }]}
+                />
+                <Text style={[styles.chipText, { color: status.fg }]}>
+                  {status.label}
+                </Text>
               </View>
             </View>
             <Text style={styles.car} numberOfLines={1}>
-              {item.make} {item.model} · <Text style={styles.plate}>{item.plate_number}</Text>
+              {item.make} {item.model} ·{" "}
+              <Text style={styles.plate}>{item.plate_number}</Text>
             </Text>
             <View style={styles.whenRow}>
-              <MaterialCommunityIcons name="calendar-blank-outline" size={15} color={colors.secondary} />
+              <MaterialCommunityIcons
+                name="calendar-blank-outline"
+                size={15}
+                color={colors.secondary}
+              />
               <Text style={styles.when}>{formatWhen(item.scheduled_at)}</Text>
             </View>
           </View>
 
-          <MaterialCommunityIcons name="chevron-right" size={20} color={colors.muted} />
+          <MaterialCommunityIcons
+            name="chevron-right"
+            size={20}
+            color={colors.muted}
+          />
         </Pressable>
 
         {/* Dashed "lane line" divider (a dashed box clipped to its top edge works on Android too) */}
@@ -213,10 +290,14 @@ export default function RequestsScreen() {
         )}
 
         {item.status === "completed" && (
-          <Text style={styles.closedNote}>Marked completed · owner can now leave a review</Text>
+          <Text style={styles.closedNote}>
+            Marked completed · owner can now leave a review
+          </Text>
         )}
         {item.status === "cancelled" && (
-          <Text style={styles.closedNote}>Declined · the owner has been notified</Text>
+          <Text style={styles.closedNote}>
+            Declined · the owner has been notified
+          </Text>
         )}
       </View>
     );
@@ -232,14 +313,19 @@ export default function RequestsScreen() {
       />
       <Text style={styles.emptyTitle}>No requests</Text>
       <Text style={styles.emptyText}>
-        Time for a coffee. New bookings from drivers will land here — we’ll notify you right away.
+        Time for a coffee. New bookings from drivers will land here — we’ll
+        notify you right away.
       </Text>
       <Pressable
         onPress={openProfile}
         style={({ pressed }) => [styles.profileLink, pressed && styles.pressed]}
         accessibilityRole="button"
       >
-        <MaterialCommunityIcons name="storefront-outline" size={18} color={colors.secondary} />
+        <MaterialCommunityIcons
+          name="storefront-outline"
+          size={18}
+          color={colors.secondary}
+        />
         <Text style={styles.profileLinkText}>Check your workshop profile</Text>
       </Pressable>
     </View>
@@ -250,7 +336,9 @@ export default function RequestsScreen() {
   if (!user?.workshop_id) {
     body = (
       <View style={styles.center}>
-        <Text style={styles.emptyText}>This account has no workshop linked to it.</Text>
+        <Text style={styles.emptyText}>
+          This account has no workshop linked to it.
+        </Text>
       </View>
     );
   } else if (loading) {
@@ -262,9 +350,20 @@ export default function RequestsScreen() {
   } else if (loadError) {
     body = (
       <View style={styles.center}>
-        <MaterialCommunityIcons name="wifi-off" size={40} color={colors.muted} />
+        <MaterialCommunityIcons
+          name="wifi-off"
+          size={40}
+          color={colors.muted}
+        />
         <Text style={styles.emptyText}>{loadError}</Text>
-        <Button mode="outlined" onPress={() => { setLoading(true); loadRequests(); }} textColor={colors.secondary}>
+        <Button
+          mode="outlined"
+          onPress={() => {
+            setLoading(true);
+            loadRequests();
+          }}
+          textColor={colors.secondary}
+        >
           Try again
         </Button>
       </View>
@@ -276,9 +375,16 @@ export default function RequestsScreen() {
         keyExtractor={(item) => String(item.id)}
         renderItem={renderRequest}
         ListEmptyComponent={emptyState}
-        contentContainerStyle={requests.length === 0 ? styles.listEmpty : styles.list}
+        contentContainerStyle={
+          requests.length === 0 ? styles.listEmpty : styles.list
+        }
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} tintColor={colors.primary} />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[colors.primary]}
+            tintColor={colors.primary}
+          />
         }
       />
     );
@@ -296,12 +402,28 @@ export default function RequestsScreen() {
         </View>
         <View style={styles.headerButtons}>
           <Pressable
+            onPress={() => navigation.navigate("RequestHistory")}
+            style={styles.roundButton}
+            accessibilityRole="button"
+            accessibilityLabel="Previous requests"
+          >
+            <MaterialCommunityIcons
+              name="history"
+              size={20}
+              color={colors.text}
+            />
+          </Pressable>
+          <Pressable
             onPress={openProfile}
             style={styles.roundButton}
             accessibilityRole="button"
             accessibilityLabel="Edit workshop profile"
           >
-            <MaterialCommunityIcons name="storefront-outline" size={20} color={colors.text} />
+            <MaterialCommunityIcons
+              name="storefront-outline"
+              size={20}
+              color={colors.text}
+            />
           </Pressable>
           <Pressable
             onPress={logout}
@@ -309,14 +431,22 @@ export default function RequestsScreen() {
             accessibilityRole="button"
             accessibilityLabel="Log out"
           >
-            <MaterialCommunityIcons name="logout" size={20} color={colors.text} />
+            <MaterialCommunityIcons
+              name="logout"
+              size={20}
+              color={colors.text}
+            />
           </Pressable>
         </View>
       </View>
 
       {body}
 
-      <Snackbar visible={message !== ""} onDismiss={() => setMessage("")} duration={3000}>
+      <Snackbar
+        visible={message !== ""}
+        onDismiss={() => setMessage("")}
+        duration={3000}
+      >
         {message}
       </Snackbar>
     </SafeAreaView>
@@ -326,7 +456,13 @@ export default function RequestsScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 32 },
+  center: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    padding: 32,
+  },
   pressed: { opacity: 0.7 },
 
   // Header
@@ -375,7 +511,12 @@ const styles = StyleSheet.create({
   thumb: { width: 72, height: 72, borderRadius: 12 },
   thumbEmpty: { alignItems: "center", justifyContent: "center" },
   cardInfo: { flex: 1, minWidth: 0, gap: 4 },
-  titleRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 8 },
+  titleRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    gap: 8,
+  },
   service: { flex: 1, fontSize: 16, fontWeight: "700", color: colors.text },
   chip: {
     flexDirection: "row",
@@ -405,10 +546,19 @@ const styles = StyleSheet.create({
   actions: { flexDirection: "row", gap: 10 },
   actionButton: { flex: 1, borderRadius: 12 },
   declineButton: { borderColor: "#D6D3CC", borderWidth: 1.5 },
-  completeButton: { borderRadius: 12, borderColor: colors.secondary, borderWidth: 1.5 },
+  completeButton: {
+    borderRadius: 12,
+    borderColor: colors.secondary,
+    borderWidth: 1.5,
+  },
   actionContent: { height: 46 },
   actionLabel: { fontSize: 14, fontWeight: "700" },
-  closedNote: { fontSize: 13, fontWeight: "600", color: colors.muted, textAlign: "center" },
+  closedNote: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: colors.muted,
+    textAlign: "center",
+  },
 
   // Empty state
   empty: {
@@ -420,8 +570,18 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   illustration: { width: 230, height: 170 },
-  emptyTitle: { marginTop: 8, fontSize: 20, fontWeight: "800", color: colors.text },
-  emptyText: { fontSize: 15, lineHeight: 22, color: colors.muted, textAlign: "center" },
+  emptyTitle: {
+    marginTop: 8,
+    fontSize: 20,
+    fontWeight: "800",
+    color: colors.text,
+  },
+  emptyText: {
+    fontSize: 15,
+    lineHeight: 22,
+    color: colors.muted,
+    textAlign: "center",
+  },
   profileLink: {
     marginTop: 10,
     height: 48,
